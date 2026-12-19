@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=5.0"
+    />
+    <title>Facts &amp; Figures · Unit 1: Animals — Study Studio</title>
+    <!-- Google Fonts: Vazirmatn (FA), Newsreader (EN Editorial Serif), Plus Jakarta Sans (EN UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link href="./assets/styles.css" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- STICKY TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title"
+              >Facts &amp; Figures · Unit 1: Animals</span
+            >
+            <span class="brand-sub">استودیوی تعاملی مطالعه و شنیدار</span>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <select id="unitSelect" class="unit-select" aria-label="Select Unit">
+            <option value="u1" selected>Unit 1: Animals</option>
+          </select>
+          <div class="unit-progress-pill" title="پیشرفت کل فصل">
+            <span id="overallPctText">0%</span>
+            <div class="mini-track">
+              <div id="overallPctFill" class="mini-fill"></div>
+            </div>
+          </div>
+          <button
+            id="themeToggle"
+            class="icon-btn"
+            title="تغییر تم روشن / تاریک"
+            aria-label="تغییر تم"
+          ></button>
+          <button
+            id="resetTriggerBtn"
+            class="icon-btn"
+            title="پاک کردن پیشرفت"
+            aria-label="ریست پیشرفت"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.1"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- LESSON NAVIGATION RAIL -->
+      <div class="lesson-rail-wrap">
+        <nav id="lessonRail" class="lesson-rail" aria-label="درس‌ها"></nav>
+      </div>
+
+      <!-- HERO BANNER -->
+      <section id="heroBanner" class="hero-banner"></section>
+
+      <!-- SEGMENTED STUDY TABS -->
+      <nav id="segTabs" class="seg-tabs" role="tablist"></nav>
+
+      <!-- MAIN CONTENT -->
+      <main id="mainContent"></main>
+
+      <!-- BOTTOM STEP NAV -->
+      <div id="bottomNav" class="bottom-nav"></div>
+    </div>
+
+    <!-- FLOATING WORD POPOVER -->
+    <div id="wordPopover" class="word-popover" role="dialog" aria-live="polite">
+      <div class="wp-head">
+        <span id="wpWord" class="wp-word"></span>
+        <button id="wpSpeakBtn" class="seek-btn" type="button" title="تلفظ">
+          🔊
+        </button>
+      </div>
+      <div id="wpFa" class="wp-fa"></div>
+      <div id="wpHint" class="wp-hint"></div>
+    </div>
+
+    <!-- RESET CONFIRM MODAL -->
+    <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <h3>پاک کردن پیشرفت؟</h3>
+        <p>
+          تمام پاسخ‌های ذخیره‌شده، یادداشت‌های شخصی و وضعیت جدول شما در این
+          مرورگر پاک خواهد شد. آیا مطمئن هستید؟
+        </p>
+        <div class="modal-actions">
+          <button id="confirmResetBtn" class="btn btn-danger" type="button">
+            بله، پاک شود
+          </button>
+          <button id="cancelResetBtn" class="btn btn-soft" type="button">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Load shared data and helpers before app.js initializes the page. -->
+    <script src="./assets/js/unit-1.js"></script>
+    <script src="./assets/js/state.js"></script>
+    <script src="./assets/js/utils.js"></script>
+    <script src="./assets/js/navigation.js"></script>
+    <script src="./assets/js/audio.js"></script>
+    <script src="./assets/js/reading.js"></script>
+    <script src="./assets/js/vocabulary.js"></script>
+    <script src="./assets/js/comprehension.js"></script>
+    <script src="./assets/js/questions.js"></script>
+    <script src="./assets/js/bonus.js"></script>
+    <script src="./assets/js/app.js"></script>
+  </body>
+</html>
