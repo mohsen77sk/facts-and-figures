@@ -1,7 +1,5 @@
 /* ---------------- READ & LISTEN TAB ---------------- */
 function renderReadTab(main, lesson) {
-  main.appendChild(renderAudioBar(lesson));
-
   // Before You Read
   const byrCard = document.createElement("div");
   byrCard.className = "card";
@@ -52,6 +50,9 @@ function renderReadTab(main, lesson) {
     });
   });
   main.appendChild(byrCard);
+
+  // Audio Player (above main reading passage)
+  main.appendChild(renderAudioBar(lesson));
 
   // Reading Passage
   const passCard = document.createElement("div");
