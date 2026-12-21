@@ -1,9 +1,10 @@
 /* ---------------- READ & LISTEN TAB ---------------- */
 function renderReadTab(main, lesson) {
+  const answers = getAnswers();
   // Before You Read
   const byrCard = document.createElement("div");
   byrCard.className = "card";
-  const byrState = state.answers.byr[lesson.id] || {};
+  const byrState = answers.byr[lesson.id] || {};
   byrCard.innerHTML = `
         <div class="card-header">
           <div>
@@ -39,9 +40,9 @@ function renderReadTab(main, lesson) {
       `;
   byrCard.querySelectorAll(".choice-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (!state.answers.byr[lesson.id])
-        state.answers.byr[lesson.id] = {};
-      state.answers.byr[lesson.id][btn.dataset.idx] = btn.dataset.val;
+      if (!answers.byr[lesson.id])
+        answers.byr[lesson.id] = {};
+      answers.byr[lesson.id][btn.dataset.idx] = btn.dataset.val;
       saveState();
       btn.parentElement
         .querySelectorAll(".choice-btn")
@@ -60,7 +61,7 @@ function renderReadTab(main, lesson) {
   passCard.innerHTML = `
         <div class="card-header">
           <div>
-            <h2 class="card-title">متن اصلی درس — ${lesson.title}</h2>
+            <h2 class="card-title">متن اصلی درس — ${escapeHtml(lesson.title)}</h2>
             <p class="card-desc">روی کلمات هایلایت‌شده کلیک کنید تا معنی فارسی و تلفظ آن نمایش داده شود.</p>
           </div>
           <div class="reader-toolbar">
@@ -128,8 +129,8 @@ function renderReadTab(main, lesson) {
               (k) => `
       <div class="fc-card" tabindex="0">
         <div class="fc-inner">
-          <div class="fc-face fc-front">${k.en}<small>tap to flip</small></div>
-          <div class="fc-face fc-back">${k.fa}<small>${k.hint}</small></div>
+          <div class="fc-face fc-front">${escapeHtml(k.en)}<small>tap to flip</small></div>
+          <div class="fc-face fc-back">${escapeHtml(k.fa)}<small>${escapeHtml(k.hint)}</small></div>
         </div>
       </div>
     `,

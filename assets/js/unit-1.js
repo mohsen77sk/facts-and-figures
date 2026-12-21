@@ -1609,3 +1609,14 @@ const BONUS_DATA = {
     { a: "up", b: "down" },
   ],
 };
+
+window.UNITS = window.UNITS || {};
+window.UNITS.u1 = {
+  id: "u1",
+  num: 1,
+  title: "Animals",
+  faTitle: "حیوانات",
+  emoji: "🐾",
+  lessons: LESSONS,
+  bonus: BONUS_DATA,
+};

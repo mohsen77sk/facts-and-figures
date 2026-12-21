@@ -1,22 +1,58 @@
 /* =====================================================================
- 7. MAIN RENDER ROUTER
- ===================================================================== */
+ 7. MAIN RENDER ROUTER & UNIT SWITCHING
+ ====================================================================== */
+function syncUnitChrome() {
+  const unit = getCurrentUnit();
+  if (!unit) return;
+  const select = document.getElementById("unitSelect");
+  const units = getUnitList();
+  if (select) {
+    select.innerHTML = units
+      .map(
+        (u) =>
+          `<option value="${escapeHtml(u.id)}" ${u.id === unit.id ? "selected" : ""}>Unit ${u.num}: ${escapeHtml(u.title)}</option>`,
+      )
+      .join("");
+  }
+  const titleText = `Facts & Figures · Unit ${unit.num}: ${unit.title}`;
+  document.title = `${titleText} — Study Studio`;
+  const brandTitle = document.querySelector(".brand-title");
+  if (brandTitle) brandTitle.textContent = titleText;
+}
+
+function switchUnit(unitId) {
+  if (!window.UNITS || !window.UNITS[unitId]) return;
+  stopAllAudio();
+  audioSrcLessonKey = null;
+  state.activeUnit = unitId;
+  selectedBankWord = null;
+  activeBlankSlot = null;
+  activeCwWordId = null;
+  ensureValidUnitSelection();
+  saveState();
+  renderAll();
+}
+
 function renderMain() {
   const main = document.getElementById("mainContent");
   main.innerHTML = "";
   hidePopover();
 
-  if (state.activeLesson === "bonus") {
+  const unit = getCurrentUnit();
+  if (!unit) return;
+  const us = getUnitState(unit.id);
+
+  if (us.activeLesson === "bonus") {
     renderBonus(main);
     return;
   }
 
-  const lesson = LESSONS.find((l) => l.id === state.activeLesson);
-  if (state.activeTab === "read") renderReadTab(main, lesson);
-  else if (state.activeTab === "vocab") renderVocabTab(main, lesson);
-  else if (state.activeTab === "comp") renderCompTab(main, lesson);
-  else if (state.activeTab === "questions")
-    renderQuestionsTab(main, lesson);
+  const lesson = unit.lessons.find((l) => l.id === us.activeLesson);
+  if (!lesson) return;
+  if (us.activeTab === "read") renderReadTab(main, lesson);
+  else if (us.activeTab === "vocab") renderVocabTab(main, lesson);
+  else if (us.activeTab === "comp") renderCompTab(main, lesson);
+  else if (us.activeTab === "questions") renderQuestionsTab(main, lesson);
 }
 
 /* =====================================================================
@@ -57,6 +93,14 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// Unit selector
+const unitSelectEl = document.getElementById("unitSelect");
+if (unitSelectEl) {
+  unitSelectEl.addEventListener("change", (e) => {
+    switchUnit(e.target.value);
+  });
+}
+
 // Theme toggle
 document.getElementById("themeToggle").addEventListener("click", () => {
   state.theme = state.theme === "dark" ? "light" : "dark";
@@ -64,7 +108,7 @@ document.getElementById("themeToggle").addEventListener("click", () => {
   saveState();
 });
 
-// Custom Reset Modal
+// Custom Reset Modal (resets active unit only, preserves theme & other units)
 const resetModal = document.getElementById("resetModal");
 document
   .getElementById("resetTriggerBtn")
@@ -79,20 +123,29 @@ document
   .getElementById("confirmResetBtn")
   .addEventListener("click", () => {
     stopAllAudio();
-    const themeKeep = state.theme;
-    state = defaultState();
-    state.theme = themeKeep;
+    audioSrcLessonKey = null;
+    const unit = getCurrentUnit();
+    if (unit) {
+      state.units[unit.id] = defaultUnitState();
+      ensureValidUnitSelection();
+    }
     saveState();
     resetModal.classList.remove("show");
     renderAll();
-    showToast("تمام پیشرفت با موفقیت پاک شد");
+    showToast(
+      unit
+        ? `پیشرفت Unit ${unit.num} با موفقیت پاک شد`
+        : "تمام پیشرفت با موفقیت پاک شد",
+    );
   });
 
 /* =====================================================================
  9. INIT
  ===================================================================== */
 function renderAll() {
+  ensureValidUnitSelection();
   applyTheme();
+  syncUnitChrome();
   renderLessonRail();
   renderHeroBanner();
   renderSegTabs();

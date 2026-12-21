@@ -1311,8 +1311,8 @@ textarea {
 
 .cw-grid {
   display: grid;
-  grid-template-columns: repeat(9, 38px);
-  grid-template-rows: repeat(8, 38px);
+  grid-template-columns: repeat(var(--cw-cols, 9), 38px);
+  grid-template-rows: repeat(var(--cw-rows, 8), 38px);
   gap: 3px;
   background: var(--border);
   padding: 4px;
@@ -1545,8 +1545,8 @@ textarea {
     grid-template-columns: 1fr;
   }
   .cw-grid {
-    grid-template-columns: repeat(9, 1fr);
-    grid-template-rows: repeat(8, 36px);
+    grid-template-columns: repeat(var(--cw-cols, 9), 1fr);
+    grid-template-rows: repeat(var(--cw-rows, 8), 36px);
     width: 100%;
     max-width: 380px;
     margin: 0 auto;

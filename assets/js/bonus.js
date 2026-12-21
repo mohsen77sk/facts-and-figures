@@ -1,122 +1,366 @@
-/* ---------------- BONUS STUDIO ---------------- */
+/* ---------------- BONUS STUDIO (Legacy U1 + Generic Multi-Unit) ---------------- */
+function deterministicShuffle(arr, seedStr) {
+  const out = [...arr];
+  let seed = 0;
+  const s = String(seedStr || "ff");
+  for (let i = 0; i < s.length; i++) {
+    seed = (seed * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  for (let i = out.length - 1; i > 0; i--) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}
+
 function renderBonus(main) {
-  if (state.activeTab === "pronouns") {
+  const bonus = getCurrentBonus();
+  if (!bonus) return;
+  const activeTab = getActiveTabId();
+
+  // Generic multi-unit bonus tabs
+  if (Array.isArray(bonus.tabs)) {
+    const tab = bonus.tabs.find((t) => t.id === activeTab) || bonus.tabs[0];
+    if (!tab) return;
+    (tab.sections || []).forEach((sec) => renderBonusSection(main, sec));
+    return;
+  }
+
+  // Legacy Unit 1 BONUS_DATA shape
+  const answers = getAnswers();
+  if (activeTab === "pronouns") {
     main.appendChild(
       renderClickToFillCard(
         "Possessive Pronouns — ضمایر ملکی",
         "ضمیر ملکی مناسب را از بانک انتخاب کرده و در جای‌خالی قرار دهید.",
-        BONUS_DATA.pronouns.bank,
-        BONUS_DATA.pronouns.items,
-        state.answers.pronouns,
+        bonus.pronouns.bank,
+        bonus.pronouns.items,
+        answers.pronouns,
         () => {
           saveState();
           updateProgressUI();
         },
-        "bonus-pro",
+        `${state.activeUnit}-bonus-pro`,
       ),
     );
   }
 
-  if (state.activeTab === "grammar") {
-    // Cheat sheet + Present tense transformations
-    const gCard = document.createElement("div");
-    gCard.className = "card";
-    gCard.innerHTML = `
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">Present Tense &amp; Spelling Rules</h2>
-              <p class="card-desc">he / she / it → verb + s | consonant + y → -ies | s, ch, sh, x, z → -es | have→has, do→does, go→goes</p>
-            </div>
-          </div>
-          <div id="ptList"></div>
-        `;
-    const ptList = gCard.querySelector("#ptList");
-    BONUS_DATA.presentTense.forEach((it) => {
-      const row = document.createElement("div");
-      row.className = "qa-item";
-      row.innerHTML = `
-            <div class="quiz-q">${it.q}</div>
-            <button type="button" class="btn btn-soft">نمایش جمله تبدیل‌شده</button>
-            <div class="qa-answer">${it.a}</div>
-          `;
-      row.querySelector("button").addEventListener("click", () => {
-        row.querySelector(".qa-answer").classList.toggle("show");
-      });
-      ptList.appendChild(row);
+  if (activeTab === "grammar") {
+    renderRevealListCard(main, {
+      title: "Present Tense & Spelling Rules",
+      desc: "he / she / it → verb + s | consonant + y → -ies | s, ch, sh, x, z → -es | have→has, do→does, go→goes",
+      items: bonus.presentTense,
+      btnLabel: "نمایش جمله تبدیل‌شده",
     });
-    main.appendChild(gCard);
+    renderFillInputCard(main, {
+      key: "__legacy_cmp__",
+      title: "Comparisons (-er than & 1-1-1 Rule)",
+      desc: "برای صفت‌های تک‌هجایی مثل big / hot، حرف آخر دو بار تکرار می‌شود (bigger than / hotter than).",
+      items: bonus.comparisons.map((it) => ({
+        parts: it.parts,
+        ans: it.ans,
+        placeholder: "... than",
+      })),
+    });
+  }
 
-    // Comparisons
-    const cCard = document.createElement("div");
-    cCard.className = "card";
-    cCard.innerHTML = `
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">Comparisons (-er than &amp; 1-1-1 Rule)</h2>
-              <p class="card-desc">برای صفت‌های تک‌هجایی مثل big / hot، حرف آخر دو بار تکرار می‌شود (bigger than / hotter than).</p>
-            </div>
+  if (activeTab === "crossword") renderCrossword(main, bonus.crossword);
+  if (activeTab === "antonyms") {
+    renderMatchCard(main, {
+      key: "__legacy_ant__",
+      title: "Dictionary: Finding Antonyms",
+      desc: "یک کلمه از ستون چپ و سپس متضاد آن را از ستون راست انتخاب کنید.",
+      pairs: bonus.antonyms,
+      rightOrder: [
+        "outside",
+        "down",
+        "cold",
+        "false",
+        "low",
+        "short",
+        "small",
+        "different",
+      ],
+      doneToast: "آفرین! تمام متضادها کامل شد 🎉",
+    });
+  }
+}
+
+function renderBonusSection(main, sec) {
+  const answers = getAnswers();
+  if (sec.type === "fillBank") {
+    if (!answers.bonus[sec.key]) answers.bonus[sec.key] = {};
+    main.appendChild(
+      renderClickToFillCard(
+        sec.title,
+        sec.desc ||
+          "روی یک کلمه از بانک بزنید، سپس جای‌خالی مورد نظر را لمس کنید.",
+        sec.bank,
+        sec.items,
+        answers.bonus[sec.key],
+        () => {
+          saveState();
+          updateProgressUI();
+        },
+        `${state.activeUnit}-b-${sec.key}`,
+      ),
+    );
+  } else if (sec.type === "revealList") {
+    renderRevealListCard(main, sec);
+  } else if (sec.type === "fillInput") {
+    renderFillInputCard(main, sec);
+  } else if (sec.type === "mc") {
+    renderBonusMcCard(main, sec);
+  } else if (sec.type === "classify" || sec.type === "tf") {
+    renderBonusClassifyCard(main, sec);
+  } else if (sec.type === "match") {
+    renderMatchCard(main, sec);
+  } else if (sec.type === "crossword") {
+    renderCrossword(main, sec);
+  }
+}
+
+function renderRevealListCard(main, sec) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">${escapeHtml(sec.title)}</h2>
+            ${sec.desc ? `<p class="card-desc">${escapeHtml(sec.desc)}</p>` : ""}
           </div>
-          <div class="blank-list">
-            ${BONUS_DATA.comparisons
-              .map(
-                (it, i) => `
-        <div class="blank-row">
-          ${escapeHtml(it.parts[0])}
-          <input type="text" class="qa-input" style="display:inline-block; width:145px; margin:0 4px;" placeholder="... than" data-i="${i}" data-ans="${it.ans}" value="${escapeHtml(state.answers.comparisons[i] || "")}" />
-          ${escapeHtml(it.parts[1])}
+          <button type="button" class="btn btn-soft" data-show-all>نمایش همه</button>
         </div>
-      `,
-              )
-              .join("")}
-          </div>
-          <div class="action-bar">
-            <button type="button" class="btn btn-primary" id="checkCmpBtn">بررسی پاسخ‌ها</button>
-            <button type="button" class="btn btn-soft" id="revCmpBtn">نمایش همه</button>
-            <span class="score-pill" id="cmpScore">امتیاز: —</span>
-          </div>
+        <div class="reveal-list"></div>
+      `;
+  const list = card.querySelector(".reveal-list");
+  const btnLabel = sec.btnLabel || "نمایش پاسخ";
+  sec.items.forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "qa-item";
+    row.innerHTML = `
+          <div class="quiz-q">${escapeHtml(it.q)}</div>
+          <button type="button" class="btn btn-soft">${escapeHtml(btnLabel)}</button>
+          <div class="qa-answer">${escapeHtml(it.a)}</div>
         `;
-    cCard.querySelectorAll("input").forEach((inp) => {
-      inp.addEventListener("input", () => {
-        state.answers.comparisons[inp.dataset.i] = inp.value;
-        saveState();
-        updateProgressUI();
-      });
+    row.querySelector("button").addEventListener("click", () => {
+      row.querySelector(".qa-answer").classList.toggle("show");
     });
-    cCard.querySelector("#checkCmpBtn").addEventListener("click", () => {
-      let ok = 0;
-      const inps = cCard.querySelectorAll("input");
-      inps.forEach((inp) => {
-        const v = inp.value.trim().toLowerCase().replace(/\s+/g, " ");
-        const isOk = v === inp.dataset.ans;
-        inp.style.borderColor = isOk ? "var(--success)" : "var(--danger)";
-        inp.style.background = isOk
-          ? "var(--success-bg)"
-          : "var(--danger-bg)";
-        if (isOk) ok++;
-      });
-      const sp = cCard.querySelector("#cmpScore");
-      sp.textContent = `امتیاز: ${ok} / ${inps.length}`;
-      sp.classList.toggle("perfect", ok === inps.length);
-    });
-    cCard.querySelector("#revCmpBtn").addEventListener("click", () => {
-      cCard.querySelectorAll("input").forEach((inp) => {
-        inp.value = inp.dataset.ans;
-        state.answers.comparisons[inp.dataset.i] = inp.dataset.ans;
-        inp.style.borderColor = "var(--success)";
-        inp.style.background = "var(--success-bg)";
-      });
+    list.appendChild(row);
+  });
+  card.querySelector("[data-show-all]").addEventListener("click", () => {
+    list.querySelectorAll(".qa-answer").forEach((el) => el.classList.add("show"));
+  });
+  main.appendChild(card);
+}
+
+function renderFillInputCard(main, sec) {
+  const answers = getAnswers();
+  const isLegacy = sec.key === "__legacy_cmp__";
+  if (!isLegacy && !answers.bonus[sec.key]) answers.bonus[sec.key] = {};
+  const store = isLegacy ? answers.comparisons : answers.bonus[sec.key];
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">${escapeHtml(sec.title)}</h2>
+            ${sec.desc ? `<p class="card-desc">${escapeHtml(sec.desc)}</p>` : ""}
+          </div>
+        </div>
+        <div class="blank-list">
+          ${sec.items
+            .map(
+              (it, i) => `
+      <div class="blank-row">
+        ${escapeHtml(it.parts[0])}
+        <input type="text" class="qa-input" style="display:inline-block; width:${it.width || 160}px; margin:0 4px;" placeholder="${escapeHtml(it.placeholder || "...")}" data-i="${i}" data-ans="${escapeHtml(it.ans)}" value="${escapeHtml(store[i] || "")}" />
+        ${escapeHtml(it.parts[1] || "")}
+      </div>
+    `,
+            )
+            .join("")}
+        </div>
+        <div class="action-bar">
+          <button type="button" class="btn btn-primary" data-check>بررسی پاسخ‌ها</button>
+          <button type="button" class="btn btn-soft" data-reveal>نمایش همه</button>
+          <button type="button" class="btn btn-soft" data-clear>پاک کردن</button>
+          <span class="score-pill" data-score>امتیاز: —</span>
+        </div>
+      `;
+  card.querySelectorAll("input").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      store[inp.dataset.i] = inp.value;
       saveState();
       updateProgressUI();
     });
-    main.appendChild(cCard);
-  }
-
-  if (state.activeTab === "crossword") renderCrossword(main);
-  if (state.activeTab === "antonyms") renderAntonyms(main);
+  });
+  card.querySelector("[data-check]").addEventListener("click", () => {
+    let ok = 0;
+    const inps = card.querySelectorAll("input");
+    inps.forEach((inp) => {
+      const v = inp.value.trim().toLowerCase().replace(/\s+/g, " ");
+      const targets = inp.dataset.ans
+        .split("|")
+        .map((x) => x.trim().toLowerCase().replace(/\s+/g, " "));
+      const isOk = targets.includes(v);
+      inp.style.borderColor = isOk ? "var(--success)" : "var(--danger)";
+      inp.style.background = isOk ? "var(--success-bg)" : "var(--danger-bg)";
+      if (isOk) ok++;
+    });
+    const sp = card.querySelector("[data-score]");
+    sp.textContent = `امتیاز: ${ok} / ${inps.length}`;
+    sp.classList.toggle("perfect", ok === inps.length);
+  });
+  card.querySelector("[data-reveal]").addEventListener("click", () => {
+    card.querySelectorAll("input").forEach((inp) => {
+      const firstAns = inp.dataset.ans.split("|")[0].trim();
+      inp.value = firstAns;
+      store[inp.dataset.i] = firstAns;
+      inp.style.borderColor = "var(--success)";
+      inp.style.background = "var(--success-bg)";
+    });
+    saveState();
+    updateProgressUI();
+  });
+  card.querySelector("[data-clear]").addEventListener("click", () => {
+    Object.keys(store).forEach((k) => delete store[k]);
+    card.querySelectorAll("input").forEach((inp) => {
+      inp.value = "";
+      inp.style.borderColor = "";
+      inp.style.background = "";
+    });
+    const sp = card.querySelector("[data-score]");
+    sp.textContent = "امتیاز: —";
+    sp.classList.remove("perfect");
+    saveState();
+    updateProgressUI();
+  });
+  main.appendChild(card);
 }
 
-function renderCrossword(main) {
-  const cw = BONUS_DATA.crossword;
+function renderBonusMcCard(main, sec) {
+  const answers = getAnswers();
+  if (!answers.bonus[sec.key]) answers.bonus[sec.key] = {};
+  const store = answers.bonus[sec.key];
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">${escapeHtml(sec.title)}</h2>
+            ${sec.desc ? `<p class="card-desc">${escapeHtml(sec.desc)}</p>` : ""}
+          </div>
+        </div>
+        <div class="bonus-mc-list"></div>
+      `;
+  const list = card.querySelector(".bonus-mc-list");
+  sec.items.forEach((it, idx) => {
+    const block = document.createElement("div");
+    block.className = "quiz-block";
+    const expText = it.exp ? " " + it.exp : "";
+    block.innerHTML = `
+          <div class="quiz-q">${escapeHtml(it.q)}</div>
+          <div class="mc-options">
+            ${it.options
+              .map((opt, oi) => {
+                let cls = "mc-opt";
+                if (store[idx] === oi)
+                  cls += oi === it.ans ? " correct" : " wrong";
+                return `<button type="button" class="${cls}" data-oi="${oi}">${escapeHtml(opt)}</button>`;
+              })
+              .join("")}
+          </div>
+          <div class="fb-note ${store[idx] !== undefined ? "show " + (store[idx] === it.ans ? "correct" : "wrong") : ""}">
+            ${store[idx] !== undefined ? escapeHtml((store[idx] === it.ans ? "✓ Correct!" : "✕ Try again.") + expText) : ""}
+          </div>
+        `;
+    block.querySelectorAll(".mc-opt").forEach((b) => {
+      b.addEventListener("click", () => {
+        const oi = Number(b.dataset.oi);
+        store[idx] = oi;
+        saveState();
+        updateProgressUI();
+        block
+          .querySelectorAll(".mc-opt")
+          .forEach((x) => x.classList.remove("correct", "wrong"));
+        const ok = oi === it.ans;
+        b.classList.add(ok ? "correct" : "wrong");
+        const fb = block.querySelector(".fb-note");
+        fb.className = `fb-note show ${ok ? "correct" : "wrong"}`;
+        fb.textContent = (ok ? "✓ Correct!" : "✕ Try again.") + expText;
+      });
+    });
+    list.appendChild(block);
+  });
+  main.appendChild(card);
+}
+
+function renderBonusClassifyCard(main, sec) {
+  const answers = getAnswers();
+  if (!answers.bonus[sec.key]) answers.bonus[sec.key] = {};
+  const store = answers.bonus[sec.key];
+  const opts = sec.options || (sec.type === "tf" ? ["True", "False"] : []);
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">${escapeHtml(sec.title)}</h2>
+            ${sec.desc ? `<p class="card-desc">${escapeHtml(sec.desc)}</p>` : ""}
+          </div>
+        </div>
+        <div class="classify-grid">
+          ${sec.items
+            .map(
+              (it, i) => `
+              <div class="classify-item">
+                <span>${escapeHtml(it.text)}</span>
+                <div class="chip-group">
+                  ${opts
+                    .map((o) => {
+                      const picked = store[i];
+                      let cls = "choice-btn";
+                      if (picked === o)
+                        cls += o === it.ans ? " correct" : " wrong";
+                      return `<button type="button" class="${cls}" data-i="${i}" data-o="${escapeHtml(o)}">${escapeHtml(o)}</button>`;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            `,
+            )
+            .join("")}
+        </div>
+      `;
+  card.querySelectorAll(".choice-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const idx = Number(b.dataset.i);
+      store[idx] = b.dataset.o;
+      saveState();
+      updateProgressUI();
+      b.parentElement
+        .querySelectorAll(".choice-btn")
+        .forEach((x) => x.classList.remove("correct", "wrong"));
+      b.classList.add(b.dataset.o === sec.items[idx].ans ? "correct" : "wrong");
+    });
+  });
+  main.appendChild(card);
+}
+
+function renderCrossword(main, cw) {
+  if (!cw || !Array.isArray(cw.words) || !cw.words.length) return;
+  const answers = getAnswers();
+  if (!cw.words.some((w) => w.id === activeCwWordId)) {
+    activeCwWordId = cw.words[0].id;
+  }
+
   // Build solution map
   const sol = {};
   const nums = {};
@@ -138,12 +382,12 @@ function renderCrossword(main) {
   card.innerHTML = `
         <div class="card-header">
           <div>
-            <h2 class="card-title">Crossword Puzzle — جدول متقاطع</h2>
-            <p class="card-desc">روی هر سرنخ بزنید تا خانه‌های مرتبط هایلایت شوند و حروف را وارد کنید.</p>
+            <h2 class="card-title">${escapeHtml(cw.title || "Crossword Puzzle — جدول متقاطع")}</h2>
+            <p class="card-desc">${escapeHtml(cw.desc || "روی هر سرنخ بزنید تا خانه‌های مرتبط هایلایت شوند و حروف را وارد کنید.")}</p>
           </div>
         </div>
         <div class="cw-layout">
-          <div class="cw-grid" id="cwGrid"></div>
+          <div class="cw-grid" id="cwGrid" style="--cw-cols:${cw.cols}; --cw-rows:${cw.rows};"></div>
           <div class="cw-clues">
             <h4>Across</h4>
             <ul class="cw-clue-list" id="cwAcross"></ul>
@@ -171,15 +415,16 @@ function renderCrossword(main) {
           cell.classList.add("hl");
         cell.innerHTML = `
               ${nums[k] ? `<span class="cw-num">${nums[k]}</span>` : ""}
-              <input class="cw-input" maxlength="1" data-key="${k}" value="${escapeHtml(state.answers.crossword[k] || "")}" aria-label="row ${r + 1} col ${c + 1}" />
+              <input class="cw-input" maxlength="1" data-key="${k}" value="${escapeHtml(answers.crossword[k] || "")}" aria-label="row ${r + 1} col ${c + 1}" />
             `;
         const inp = cell.querySelector("input");
         inp.addEventListener("input", () => {
           const v = inp.value.toUpperCase().replace(/[^A-Z]/g, "");
           inp.value = v;
-          if (v) state.answers.crossword[k] = v;
-          else delete state.answers.crossword[k];
+          if (v) answers.crossword[k] = v;
+          else delete answers.crossword[k];
           saveState();
+          updateProgressUI();
         });
         inp.addEventListener("focus", () => {
           if (cellWords[k] && !cellWords[k].includes(activeCwWordId)) {
@@ -206,13 +451,11 @@ function renderCrossword(main) {
   const downEl = card.querySelector("#cwDown");
   cw.words.forEach((w) => {
     const li = document.createElement("li");
-    li.innerHTML = `<button type="button" class="cw-clue-btn ${w.id === activeCwWordId ? "active" : ""}" data-wid="${w.id}">${w.clue}</button>`;
+    li.innerHTML = `<button type="button" class="cw-clue-btn ${w.id === activeCwWordId ? "active" : ""}" data-wid="${w.id}">${escapeHtml(w.clue)}</button>`;
     li.querySelector("button").addEventListener("click", () => {
       activeCwWordId = w.id;
       applyHighlight();
-      const first = grid.querySelector(
-        `.cw-input[data-key="${w.r},${w.c}"]`,
-      );
+      const first = grid.querySelector(`.cw-input[data-key="${w.r},${w.c}"]`);
       if (first) first.focus();
     });
     (w.dir === "across" ? acrossEl : downEl).appendChild(li);
@@ -236,16 +479,18 @@ function renderCrossword(main) {
     grid.querySelectorAll(".cw-input").forEach((inp) => {
       const ans = sol[inp.dataset.key];
       inp.value = ans;
-      state.answers.crossword[inp.dataset.key] = ans;
+      answers.crossword[inp.dataset.key] = ans;
       inp.classList.remove("wrong");
       inp.classList.add("correct");
     });
     saveState();
+    updateProgressUI();
   });
 
   card.querySelector("#cwClearBtn").addEventListener("click", () => {
-    state.answers.crossword = {};
+    answers.crossword = {};
     saveState();
+    updateProgressUI();
     grid.querySelectorAll(".cw-input").forEach((inp) => {
       inp.value = "";
       inp.classList.remove("correct", "wrong");
@@ -257,42 +502,45 @@ function renderCrossword(main) {
   main.appendChild(card);
 }
 
-function renderAntonyms(main) {
+function renderMatchCard(main, sec) {
+  const answers = getAnswers();
+  const isLegacy = sec.key === "__legacy_ant__";
+  if (!isLegacy && !Array.isArray(answers.bonus[sec.key])) {
+    answers.bonus[sec.key] = [];
+  }
+  const matched = isLegacy ? answers.antonyms : answers.bonus[sec.key];
+  const pairs = sec.pairs || [];
+
   const card = document.createElement("div");
   card.className = "card";
-  const matched = state.answers.antonyms;
   card.innerHTML = `
         <div class="card-header">
           <div>
-            <h2 class="card-title">Dictionary: Finding Antonyms</h2>
-            <p class="card-desc">یک کلمه از ستون چپ و سپس متضاد آن را از ستون راست انتخاب کنید.</p>
+            <h2 class="card-title">${escapeHtml(sec.title)}</h2>
+            <p class="card-desc">${escapeHtml(sec.desc || "یک مورد از ستون چپ و سپس جفت مناسب آن را از ستون راست انتخاب کنید.")}</p>
           </div>
-          <span class="score-pill ${matched.length === BONUS_DATA.antonyms.length ? "perfect" : ""}" id="antScore">${matched.length} / ${BONUS_DATA.antonyms.length}</span>
+          <span class="score-pill ${matched.length === pairs.length ? "perfect" : ""}" data-score>${matched.length} / ${pairs.length}</span>
         </div>
         <div class="match-grid">
-          <div class="match-col" id="antL"></div>
-          <div class="match-col" id="antR"></div>
+          <div class="match-col" data-col="l"></div>
+          <div class="match-col" data-col="r"></div>
         </div>
         <div class="action-bar">
-          <button type="button" class="btn btn-soft" id="antReset">پاک کردن تطبیق‌ها</button>
+          <button type="button" class="btn btn-soft" data-reset>پاک کردن تطبیق‌ها</button>
         </div>
       `;
 
-  const colL = card.querySelector("#antL");
-  const colR = card.querySelector("#antR");
-  const rightOrder = [
-    "outside",
-    "down",
-    "cold",
-    "false",
-    "low",
-    "short",
-    "small",
-    "different",
-  ];
+  const colL = card.querySelector('[data-col="l"]');
+  const colR = card.querySelector('[data-col="r"]');
+  const rightOrder =
+    sec.rightOrder ||
+    deterministicShuffle(
+      pairs.map((p) => p.b),
+      sec.key || sec.title,
+    );
   let selectedPair = null;
 
-  BONUS_DATA.antonyms.forEach((p) => {
+  pairs.forEach((p) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "match-btn" + (matched.includes(p.a) ? " matched" : "");
@@ -310,9 +558,7 @@ function renderAntonyms(main) {
   });
 
   rightOrder.forEach((wb) => {
-    const isDone = BONUS_DATA.antonyms.some(
-      (p) => p.b === wb && matched.includes(p.a),
-    );
+    const isDone = pairs.some((p) => p.b === wb && matched.includes(p.a));
     const b = document.createElement("button");
     b.type = "button";
     b.className = "match-btn" + (isDone ? " matched" : "");
@@ -321,19 +567,22 @@ function renderAntonyms(main) {
       if (b.classList.contains("matched") || !selectedPair) return;
       if (selectedPair.b === wb) {
         b.classList.add("matched");
-        const lb = colL.querySelector(`[data-a="${selectedPair.a}"]`);
-        lb.classList.remove("selected");
-        lb.classList.add("matched");
-        if (!matched.includes(selectedPair.a))
-          matched.push(selectedPair.a);
+        const lb = [...colL.querySelectorAll(".match-btn")].find(
+          (el) => el.dataset.a === selectedPair.a,
+        );
+        if (lb) {
+          lb.classList.remove("selected");
+          lb.classList.add("matched");
+        }
+        if (!matched.includes(selectedPair.a)) matched.push(selectedPair.a);
         selectedPair = null;
         saveState();
         updateProgressUI();
-        const sp = card.querySelector("#antScore");
-        sp.textContent = `${matched.length} / ${BONUS_DATA.antonyms.length}`;
-        if (matched.length === BONUS_DATA.antonyms.length) {
+        const sp = card.querySelector("[data-score]");
+        sp.textContent = `${matched.length} / ${pairs.length}`;
+        if (matched.length === pairs.length) {
           sp.classList.add("perfect");
-          showToast("آفرین! تمام متضادها کامل شد 🎉");
+          showToast(sec.doneToast || "آفرین! تمام موارد کامل شد 🎉");
         }
       } else {
         b.classList.add("wrong");
@@ -343,8 +592,9 @@ function renderAntonyms(main) {
     colR.appendChild(b);
   });
 
-  card.querySelector("#antReset").addEventListener("click", () => {
-    state.answers.antonyms = [];
+  card.querySelector("[data-reset]").addEventListener("click", () => {
+    if (isLegacy) answers.antonyms = [];
+    else answers.bonus[sec.key] = [];
     saveState();
     updateProgressUI();
     renderMain();

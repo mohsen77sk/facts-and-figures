@@ -3,7 +3,7 @@ const audioEl = new Audio();
 audioEl.preload = "metadata";
 let audioMode = "mp3"; // "mp3" | "tts"
 let audioIsPlaying = false;
-let audioSrcLessonId = null;
+let audioSrcLessonKey = null;
 
 function stopAllAudio() {
   try {
@@ -17,9 +17,10 @@ function stopAllAudio() {
  6. AUDIO PLAYER (MP3 + Graceful Browser SpeechSynthesis Fallback)
  ===================================================================== */
 function setupLessonAudio(lesson) {
-  if (audioSrcLessonId !== lesson.id) {
+  const key = `${state.activeUnit}:${lesson.id}`;
+  if (audioSrcLessonKey !== key) {
     stopAllAudio();
-    audioSrcLessonId = lesson.id;
+    audioSrcLessonKey = key;
     audioMode = "mp3";
     audioEl.src = lesson.audioFile;
     audioEl.playbackRate = state.speed;
@@ -29,6 +30,9 @@ function setupLessonAudio(lesson) {
 
 function renderAudioBar(lesson) {
   setupLessonAudio(lesson);
+  const audioName = lesson.audioFile
+    ? lesson.audioFile.split("/").pop()
+    : `unit-l${lesson.num}.mp3`;
   const card = document.createElement("div");
   card.className = "audio-card";
   card.innerHTML = `
@@ -50,7 +54,7 @@ function renderAudioBar(lesson) {
           <span class="time-label" id="apDur">0:00</span>
         </div>
         <div class="audio-note" id="apNote">
-          در حال استفاده از فایل <code>${lesson.audioFile}</code>
+          در حال استفاده از فایل <code>${escapeHtml(lesson.audioFile)}</code>
         </div>
       `;
 
@@ -69,7 +73,7 @@ function renderAudioBar(lesson) {
 
   function switchToTts() {
     audioMode = "tts";
-    note.innerHTML = `⚠️ فایل صوتی محلی یافت نشد — حالت <strong>Read Aloud (مرورگر)</strong> فعال شد. پس از قرار دادن <code>unit1-l${lesson.num}.mp3</code> در <code>assets/audio/</code> خودکار پخش می‌شود.`;
+    note.innerHTML = `⚠️ فایل صوتی محلی یافت نشد — حالت <strong>Read Aloud (مرورگر)</strong> فعال شد. پس از قرار دادن <code>${escapeHtml(audioName)}</code> در <code>assets/audio/</code> خودکار پخش می‌شود.`;
     card.querySelector("#apBackBtn").style.display = "none";
     card.querySelector("#apFwdBtn").style.display = "none";
     scrub.style.display = "none";

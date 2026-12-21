@@ -1,11 +1,12 @@
 /* ---------------- QUESTIONS TAB ---------------- */
 function renderQuestionsTab(main, lesson) {
-  if (!state.answers.qaNotes[lesson.id])
-    state.answers.qaNotes[lesson.id] = {};
-  if (!state.answers.qaShown[lesson.id])
-    state.answers.qaShown[lesson.id] = [];
-  const notes = state.answers.qaNotes[lesson.id];
-  const shown = state.answers.qaShown[lesson.id];
+  const answers = getAnswers();
+  if (!answers.qaNotes[lesson.id])
+    answers.qaNotes[lesson.id] = {};
+  if (!answers.qaShown[lesson.id])
+    answers.qaShown[lesson.id] = [];
+  const notes = answers.qaNotes[lesson.id];
+  const shown = answers.qaShown[lesson.id];
 
   const card = document.createElement("div");
   card.className = "card";
@@ -25,12 +26,12 @@ function renderQuestionsTab(main, lesson) {
     const div = document.createElement("div");
     div.className = "qa-item";
     div.innerHTML = `
-          <div class="quiz-q">${it.inf ? `<span class="star-badge">★ استنباطی</span>` : ""}<span>${it.q}</span></div>
+          <div class="quiz-q">${it.inf ? `<span class="star-badge">★ استنباطی</span>` : ""}<span>${escapeHtml(it.q)}</span></div>
           <input type="text" class="qa-input" placeholder="Write your answer here..." value="${escapeHtml(notes[idx] || "")}" />
           <div class="qa-actions">
             <button type="button" class="btn btn-soft" data-toggle>${isOpen ? "مخفی کردن پاسخ" : "نمایش پاسخ پیشنهادی"}</button>
           </div>
-          <div class="qa-answer ${isOpen ? "show" : ""}">${it.a}</div>
+          <div class="qa-answer ${isOpen ? "show" : ""}">${escapeHtml(it.a)}</div>
         `;
     div.querySelector(".qa-input").addEventListener("input", (e) => {
       notes[idx] = e.target.value;

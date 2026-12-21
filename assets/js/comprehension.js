@@ -1,15 +1,16 @@
 /* ---------------- COMPREHENSION TAB ---------------- */
 function renderCompTab(main, lesson) {
-  if (!state.answers.comp[lesson.id]) state.answers.comp[lesson.id] = {};
-  const cStore = state.answers.comp[lesson.id];
+  const answers = getAnswers();
+  if (!answers.comp[lesson.id]) answers.comp[lesson.id] = {};
+  const cStore = answers.comp[lesson.id];
 
   const card = document.createElement("div");
   card.className = "card";
   card.innerHTML = `
         <div class="card-header">
           <div>
-            <h2 class="card-title">${lesson.comp.title}</h2>
-            <p class="card-desc">پاسخ خود را انتخاب کنید تا بازخورد فوری ببینید. علامت (*) یعنی سوال استنباطی است.</p>
+            <h2 class="card-title">${escapeHtml(lesson.comp.title)}</h2>
+            <p class="card-desc">پاسخ خود را انتخاب کنید تا بازخورد فوری ببینید. علامت (★) یعنی سوال استنباطی است.</p>
           </div>
         </div>
         <div id="compList"></div>
@@ -19,25 +20,24 @@ function renderCompTab(main, lesson) {
   lesson.comp.items.forEach((it, idx) => {
     const block = document.createElement("div");
     block.className = "quiz-block";
-    const star = it.inf
-      ? `<span class="star-badge">★ استنباطی</span>`
-      : "";
+    const star = it.inf ? `<span class="star-badge">★ استنباطی</span>` : "";
 
     if (lesson.comp.type === "mc") {
+      const expText = it.exp ? " " + it.exp : "";
       block.innerHTML = `
-            <div class="quiz-q">${star}<span>${it.q}</span></div>
+            <div class="quiz-q">${star}<span>${escapeHtml(it.q)}</span></div>
             <div class="mc-options">
               ${it.options
                 .map((opt, oi) => {
                   let cls = "mc-opt";
                   if (cStore[idx] === oi)
                     cls += oi === it.ans ? " correct" : " wrong";
-                  return `<button type="button" class="${cls}" data-oi="${oi}">${opt}</button>`;
+                  return `<button type="button" class="${cls}" data-oi="${oi}">${escapeHtml(opt)}</button>`;
                 })
                 .join("")}
             </div>
             <div class="fb-note ${cStore[idx] !== undefined ? "show " + (cStore[idx] === it.ans ? "correct" : "wrong") : ""}">
-              ${cStore[idx] !== undefined ? (cStore[idx] === it.ans ? "✓ Correct!" : "✕ Try again.") : ""}
+              ${cStore[idx] !== undefined ? (cStore[idx] === it.ans ? "✓ Correct!" + escapeHtml(expText) : "✕ Try again." + (cStore[idx] !== it.ans && it.exp ? " " + escapeHtml(it.exp) : "")) : ""}
             </div>
           `;
       block.querySelectorAll(".mc-opt").forEach((b) => {
@@ -53,16 +53,16 @@ function renderCompTab(main, lesson) {
           b.classList.add(ok ? "correct" : "wrong");
           const fb = block.querySelector(".fb-note");
           fb.className = `fb-note show ${ok ? "correct" : "wrong"}`;
-          fb.textContent = ok ? "✓ Correct!" : "✕ Not quite — try again.";
+          fb.textContent =
+            (ok ? "✓ Correct!" : "✕ Not quite — try again.") + expText;
         });
       });
     } else {
-      const vals =
-        lesson.comp.type === "tfni" ? ["T", "F", "NI"] : ["T", "F"];
+      const vals = lesson.comp.type === "tfni" ? ["T", "F", "NI"] : ["T", "F"];
       const labelOf = (v) =>
         v === "T" ? "True" : v === "F" ? "False" : "No Info";
       block.innerHTML = `
-            <div class="quiz-q">${star}<span>${it.q}</span></div>
+            <div class="quiz-q">${star}<span>${escapeHtml(it.q)}</span></div>
             <div class="chip-group">
               ${vals
                 .map((v) => {
@@ -74,7 +74,7 @@ function renderCompTab(main, lesson) {
                 .join("")}
             </div>
             <div class="fb-note ${cStore[idx] ? "show " + (cStore[idx] === it.ans ? "correct" : "wrong") : ""}">
-              ${cStore[idx] ? (cStore[idx] === it.ans ? "✓ Correct! " : "✕ Not quite. ") + it.exp : ""}
+              ${cStore[idx] ? escapeHtml((cStore[idx] === it.ans ? "✓ Correct! " : "✕ Not quite. ") + (it.exp || "")) : ""}
             </div>
           `;
       block.querySelectorAll(".choice-btn").forEach((b) => {
@@ -91,7 +91,7 @@ function renderCompTab(main, lesson) {
           const fb = block.querySelector(".fb-note");
           fb.className = `fb-note show ${ok ? "correct" : "wrong"}`;
           fb.textContent =
-            (ok ? "✓ Correct! " : "✕ Not quite. ") + it.exp;
+            (ok ? "✓ Correct! " : "✕ Not quite. ") + (it.exp || "");
         });
       });
     }
@@ -102,7 +102,7 @@ function renderCompTab(main, lesson) {
   // Main Idea Card
   const miCard = document.createElement("div");
   miCard.className = "card main-idea-card";
-  const miPicked = state.answers.mainIdea[lesson.id];
+  const miPicked = answers.mainIdea[lesson.id];
   miCard.innerHTML = `
         <div class="card-header">
           <div>
@@ -116,7 +116,7 @@ function renderCompTab(main, lesson) {
               let cls = "mc-opt";
               if (miPicked === oi)
                 cls += oi === lesson.mainIdea.ans ? " correct" : " wrong";
-              return `<button type="button" class="${cls}" data-oi="${oi}">${opt}</button>`;
+              return `<button type="button" class="${cls}" data-oi="${oi}">${escapeHtml(opt)}</button>`;
             })
             .join("")}
         </div>
@@ -127,7 +127,7 @@ function renderCompTab(main, lesson) {
   miCard.querySelectorAll(".mc-opt").forEach((b) => {
     b.addEventListener("click", () => {
       const oi = Number(b.dataset.oi);
-      state.answers.mainIdea[lesson.id] = oi;
+      answers.mainIdea[lesson.id] = oi;
       saveState();
       updateProgressUI();
       miCard

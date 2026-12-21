@@ -196,12 +196,13 @@ function renderClickToFillCard(
 }
 
 function renderVocabTab(main, lesson) {
-  if (!state.answers.vocabA[lesson.id])
-    state.answers.vocabA[lesson.id] = {};
-  if (!state.answers.vocabB[lesson.id])
-    state.answers.vocabB[lesson.id] = {};
-  if (!state.answers.vocabRev[lesson.id])
-    state.answers.vocabRev[lesson.id] = {};
+  const answers = getAnswers();
+  if (!answers.vocabA[lesson.id])
+    answers.vocabA[lesson.id] = {};
+  if (!answers.vocabB[lesson.id])
+    answers.vocabB[lesson.id] = {};
+  if (!answers.vocabRev[lesson.id])
+    answers.vocabRev[lesson.id] = {};
 
   main.appendChild(
     renderClickToFillCard(
@@ -209,12 +210,12 @@ function renderVocabTab(main, lesson) {
       "روی یک کلمه از بانک بزنید، سپس جای‌خالی مورد نظر را لمس کنید (برای برگرداندن کلمه، روی جای‌خالی پرشده بزنید).",
       lesson.vocabA.bank,
       lesson.vocabA.items,
-      state.answers.vocabA[lesson.id],
+      answers.vocabA[lesson.id],
       () => {
         saveState();
         updateProgressUI();
       },
-      `${lesson.id}-A`,
+      `${state.activeUnit}-${lesson.id}-A`,
     ),
   );
 
@@ -224,36 +225,59 @@ function renderVocabTab(main, lesson) {
       "همان واژگان را در جملات جدید تمرین کنید.",
       lesson.vocabB.bank,
       lesson.vocabB.items,
-      state.answers.vocabB[lesson.id],
+      answers.vocabB[lesson.id],
       () => {
         saveState();
         updateProgressUI();
       },
-      `${lesson.id}-B`,
+      `${state.activeUnit}-${lesson.id}-B`,
     ),
   );
 
-  // Part C Review if present (L3, L4, L5)
+  // Part C Review if present
   if (lesson.vocabReview) {
     const rev = lesson.vocabReview;
-    const rStore = state.answers.vocabRev[lesson.id];
+    const rStore = answers.vocabRev[lesson.id];
+
+    if (rev.type === "fillBank") {
+      main.appendChild(
+        renderClickToFillCard(
+          rev.title,
+          rev.desc || "کلمه مناسب را از بانک انتخاب کرده و در جای‌خالی قرار دهید.",
+          rev.bank,
+          rev.items,
+          rStore,
+          () => {
+            saveState();
+            updateProgressUI();
+          },
+          `${state.activeUnit}-${lesson.id}-C`,
+        ),
+      );
+      return;
+    }
+
     const rCard = document.createElement("div");
     rCard.className = "card";
     rCard.innerHTML = `
-          <div class="card-header"><div><h2 class="card-title">${rev.title}</h2></div></div>
+          <div class="card-header"><div><h2 class="card-title">${escapeHtml(rev.title)}</h2>${rev.desc ? `<p class="card-desc">${escapeHtml(rev.desc)}</p>` : ""}</div></div>
           <div id="revBody"></div>
         `;
     const body = rCard.querySelector("#revBody");
 
-    if (rev.type === "ck" || rev.type === "body") {
+    if (rev.type === "ck" || rev.type === "body" || rev.type === "classify") {
       const opts =
-        rev.type === "ck" ? ["C", "K"] : ["Animal", "Person", "Both"];
+        Array.isArray(rev.options) && rev.options.length
+          ? rev.options
+          : rev.type === "ck"
+            ? ["C", "K"]
+            : ["Animal", "Person", "Both"];
       body.className = "classify-grid";
       body.innerHTML = rev.items
         .map(
           (it, i) => `
             <div class="classify-item">
-              <span>${it.text}</span>
+              <span>${escapeHtml(it.text)}</span>
               <div class="chip-group">
                 ${opts
                   .map((o) => {
@@ -261,7 +285,7 @@ function renderVocabTab(main, lesson) {
                     let cls = "choice-btn";
                     if (picked === o)
                       cls += o === it.ans ? " correct" : " wrong";
-                    return `<button type="button" class="${cls}" data-i="${i}" data-o="${o}">${o}</button>`;
+                    return `<button type="button" class="${cls}" data-i="${i}" data-o="${escapeHtml(o)}">${escapeHtml(o)}</button>`;
                   })
                   .join("")}
               </div>
@@ -282,19 +306,83 @@ function renderVocabTab(main, lesson) {
           );
         });
       });
+    } else if (rev.type === "match") {
+      const matched = Array.isArray(rStore.matched) ? rStore.matched : [];
+      rStore.matched = matched;
+      const rightOrder = rev.rightOrder || deterministicShuffle(rev.pairs.map((p) => p.b), rev.title);
+      body.innerHTML = `
+        <div class="match-grid">
+          <div class="match-col" id="revMatchL"></div>
+          <div class="match-col" id="revMatchR"></div>
+        </div>
+        <div class="action-bar">
+          <span class="score-pill ${matched.length === rev.pairs.length ? "perfect" : ""}" id="revMatchScore">${matched.length} / ${rev.pairs.length}</span>
+          <button type="button" class="btn btn-soft" id="revMatchReset">پاک کردن</button>
+        </div>
+      `;
+      const colL = body.querySelector("#revMatchL");
+      const colR = body.querySelector("#revMatchR");
+      let selectedPair = null;
+      rev.pairs.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "match-btn" + (matched.includes(p.a) ? " matched" : "");
+        b.textContent = p.a;
+        b.dataset.a = p.a;
+        b.addEventListener("click", () => {
+          if (b.classList.contains("matched")) return;
+          colL.querySelectorAll(".match-btn").forEach((x) => x.classList.remove("selected"));
+          b.classList.add("selected");
+          selectedPair = p;
+        });
+        colL.appendChild(b);
+      });
+      rightOrder.forEach((wb) => {
+        const isDone = rev.pairs.some((p) => p.b === wb && matched.includes(p.a));
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "match-btn" + (isDone ? " matched" : "");
+        b.textContent = wb;
+        b.addEventListener("click", () => {
+          if (b.classList.contains("matched") || !selectedPair) return;
+          if (selectedPair.b === wb) {
+            b.classList.add("matched");
+            const lb = [...colL.querySelectorAll(".match-btn")].find((el) => el.dataset.a === selectedPair.a);
+            if (lb) { lb.classList.remove("selected"); lb.classList.add("matched"); }
+            if (!matched.includes(selectedPair.a)) matched.push(selectedPair.a);
+            selectedPair = null;
+            saveState();
+            const sp = body.querySelector("#revMatchScore");
+            sp.textContent = `${matched.length} / ${rev.pairs.length}`;
+            if (matched.length === rev.pairs.length) {
+              sp.classList.add("perfect");
+              showToast("آفرین! همه موارد درست تطبیق داده شد 🎉");
+            }
+          } else {
+            b.classList.add("wrong");
+            setTimeout(() => b.classList.remove("wrong"), 420);
+          }
+        });
+        colR.appendChild(b);
+      });
+      body.querySelector("#revMatchReset").addEventListener("click", () => {
+        rStore.matched = [];
+        saveState();
+        renderMain();
+      });
     } else if (rev.type === "mc") {
       body.innerHTML = rev.items
         .map(
           (it, i) => `
             <div class="quiz-block">
-              <div class="quiz-q">${it.q}</div>
+              <div class="quiz-q">${escapeHtml(it.q)}</div>
               <div class="mc-options">
                 ${it.options
                   .map((opt, oi) => {
                     let cls = "mc-opt";
                     if (rStore[i] === oi)
                       cls += oi === it.ans ? " correct" : " wrong";
-                    return `<button type="button" class="${cls}" data-i="${i}" data-oi="${oi}">${opt}</button>`;
+                    return `<button type="button" class="${cls}" data-i="${i}" data-oi="${oi}">${escapeHtml(opt)}</button>`;
                   })
                   .join("")}
               </div>
