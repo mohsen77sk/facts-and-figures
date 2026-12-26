@@ -4,8 +4,26 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=5.0"
+      content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover"
     />
+    <meta name="theme-color" id="themeColorMeta" content="#186a60" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      id="appleStatusBarMeta"
+      content="default"
+    />
+    <meta name="apple-mobile-web-app-title" content="Facts &amp; Figures" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="./assets/icons/icon-192.png"
+    />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
     <title>Facts &amp; Figures · Unit 1: Animals — Study Studio</title>
     <!-- Google Fonts: Vazirmatn (FA), Newsreader (EN Editorial Serif), Plus Jakarta Sans (EN UI) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -54,6 +72,31 @@
               <div id="overallPctFill" class="mini-fill"></div>
             </div>
           </div>
+          <button
+            id="installAppBtn"
+            class="install-btn"
+            type="button"
+            title="نصب اپلیکیشن روی دستگاه"
+            aria-label="نصب اپلیکیشن"
+            hidden
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+            <span class="install-btn-label">نصب</span>
+          </button>
           <button
             id="themeToggle"
             class="icon-btn"
@@ -134,6 +177,30 @@
       </div>
     </div>
 
+    <!-- IOS INSTALL GUIDE MODAL -->
+    <div
+      id="iosInstallModal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="iosInstallTitle"
+    >
+      <div class="modal-box">
+        <h3 id="iosInstallTitle">نصب اپلیکیشن روی آیفون و آیپد</h3>
+        <p>برای نصب این استودیو روی صفحه اصلی دستگاه خود:</p>
+        <ol class="ios-install-steps">
+          <li>دکمه <strong>Share</strong> (اشتراک‌گذاری) را در نوار Safari بزنید.</li>
+          <li>گزینه <strong>Add to Home Screen</strong> را انتخاب کنید.</li>
+          <li>در پایان دکمه <strong>Add</strong> را لمس کنید.</li>
+        </ol>
+        <div class="modal-actions">
+          <button id="closeIosInstallBtn" class="btn btn-soft" type="button">
+            متوجه شدم
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST -->
     <div id="toast" class="toast"></div>
 
@@ -155,5 +222,6 @@
     <script src="./assets/js/questions.js"></script>
     <script src="./assets/js/bonus.js"></script>
     <script src="./assets/js/app.js"></script>
+    <script src="./assets/js/pwa.js"></script>
   </body>
 </html>
