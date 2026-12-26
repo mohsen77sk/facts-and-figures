@@ -138,13 +138,14 @@ textarea {
   padding: 12px 16px;
   max-width: 960px;
   margin: 0 auto;
-  flex-wrap: wrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .brand-icon {
@@ -164,6 +165,7 @@ textarea {
   display: flex;
   flex-direction: column;
   line-height: 1.25;
+  min-width: 0;
 }
 
 .brand-title {
@@ -171,19 +173,33 @@ textarea {
   font-weight: 800;
   font-size: 0.98rem;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-sub {
   font-size: 0.74rem;
   color: var(--text-muted);
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar-controls {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .unit-select {
@@ -191,11 +207,19 @@ textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 7px 12px;
+  height: 38px;
+  max-width: 240px;
+  min-width: 0;
+  direction: ltr;
+  text-align: left;
   font-family: var(--font-en-ui);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   outline: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .unit-progress-pill {
@@ -1590,6 +1614,33 @@ textarea {
        RESPONSIVE
        ===================================================================== */
 @media (max-width: 780px) {
+  .topbar-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "select select";
+    gap: 8px 10px;
+    padding: 10px 14px;
+  }
+  .topbar-controls {
+    display: contents;
+  }
+  .brand {
+    grid-area: brand;
+  }
+  .topbar-actions {
+    grid-area: actions;
+    gap: 6px;
+  }
+  .unit-select {
+    grid-area: select;
+    width: 100%;
+    max-width: 100%;
+    height: 36px;
+    padding: 6px 10px;
+    font-size: 0.84rem;
+  }
   .cw-layout {
     grid-template-columns: 1fr;
   }
@@ -1616,12 +1667,37 @@ textarea {
     padding: 18px;
   }
   .topbar-inner {
-    padding: 10px 12px;
+    padding: 9px 12px;
+    gap: 8px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .brand-title {
+    font-size: 0.88rem;
+  }
+  .brand-sub {
+    font-size: 0.69rem;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
   }
   .unit-progress-pill {
     display: none;
   }
   .install-btn {
-    padding: 0 10px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .install-btn-label {
+    display: none;
   }
 }

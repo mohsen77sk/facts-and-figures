@@ -1,4 +1,4 @@
-const SHELL_CACHE = "ff-studio-shell-v1";
+const SHELL_CACHE = "ff-studio-shell-v2";
 const FONT_CACHE = "ff-studio-fonts-v1";
 const AUDIO_CACHE = "ff-studio-audio-v1";
 const ACTIVE_CACHES = new Set([SHELL_CACHE, FONT_CACHE, AUDIO_CACHE]);
