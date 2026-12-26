@@ -738,6 +738,9 @@ textarea {
   accent-color: var(--accent);
   cursor: pointer;
   height: 6px;
+  padding: 10px 0;
+  margin: 0;
+  touch-action: pan-y;
 }
 
 .audio-note {
@@ -748,6 +751,10 @@ textarea {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.audio-note.is-status {
+  color: var(--accent);
 }
 
 .audio-note code {
